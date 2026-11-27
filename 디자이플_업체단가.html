@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>디자이플 업체 단가 계산기</title>
+  <!-- PNG 캡처용 html2canvas 라이브러리 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-light: #eff6ff;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #94a3b8;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding-bottom: 48px;
+    }
+
+    /* Header */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-inner {
+      max-width: 1540px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .badge-date {
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-main);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: #f1f5f9;
+    }
+
+    button.btn-danger {
+      color: #dc2626;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    button.btn-danger:hover {
+      background: #fee2e2;
+    }
+
+    /* Layout Wrapper (Left Input Area + Right Sticky Quote Sidebar) */
+    .page-wrapper {
+      max-width: 1540px;
+      margin: 22px auto;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 410px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 1200px) {
+      .page-wrapper {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Size Spec Card */
+    .spec-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 22px;
+      margin-bottom: 20px;
+    }
+
+    .spec-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .spec-header h2 {
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+
+    .spec-subnote {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-top: 3px;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .input-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .input-box label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-box input[type="number"] {
+      width: 100%;
+      font-size: 1.15rem;
+      font-weight: 700;
+      padding: 7px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text-main);
+      text-align: right;
+    }
+
+    .input-box input[type="number"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .unit-tag {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .applied-hint {
+      font-size: 0.75rem;
+      color: var(--primary);
+      font-weight: 600;
+      margin-top: 5px;
+      min-height: 17px;
+    }
+
+    .stat-box {
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .stat-box .stat-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--primary-dark);
+      margin-bottom: 2px;
+    }
+
+    .stat-box .stat-value {
+      font-size: 1.38rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .stat-box .stat-sub {
+      font-size: 0.76rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    /* Tables Split Grid */
+    .tables-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .tables-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+    }
+
+    .panel-header h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .panel-sub-total {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .filter-bar {
+      padding: 10px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 150px;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.84rem;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .sub-table-wrap {
+      max-height: 750px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    thead th {
+      background: #f1f5f9;
+      color: var(--text-sub);
+      font-weight: 700;
+      text-align: center;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    tbody td {
+      padding: 9px 8px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+      text-align: center;
+    }
+
+    tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    tbody tr.active-row {
+      background-color: #eff6ff;
+    }
+
+    .text-left { text-align: center; }
+    .text-right { text-align: center; }
+    .text-center { text-align: center; }
+
+    .thickness-text {
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .qty-input {
+      width: 72px;
+      padding: 5px 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .qty-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .price-vat {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .price-raw {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .row-sum {
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    /* =========================================================
+       RIGHT SIDEBAR: DETAILED QUOTE PANEL & PNG CAPTURE AREA
+       ========================================================= */
+    .quote-sidebar {
+      position: sticky;
+      top: 76px;
+    }
+
+    .quote-paper {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      padding: 22px;
+      color: #0f172a;
+    }
+
+    .qp-header {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .qp-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+    }
+
+    .qp-subtitle {
+      font-size: 0.76rem;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .qp-date {
+      font-size: 0.75rem;
+      color: #475569;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .qp-download-wrap {
+      margin-bottom: 14px;
+    }
+
+    .btn-download-png {
+      width: 100%;
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-download-png:hover {
+      background: #1e293b;
+    }
+
+    .qp-spec-summary {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+
+    .qp-spec-summary strong {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .qp-section {
+      margin-bottom: 16px;
+    }
+
+    .qp-section-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #334155;
+      background: #f1f5f9;
+      padding: 6px 10px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .qp-section-title span.sec-sum {
+      color: var(--primary);
+    }
+
+    .qp-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .capturing .qp-list {
+      max-height: none !important;
+      overflow: visible !important;
+    }
+
+    .capturing .btn-remove-item,
+    .capturing .qp-download-wrap {
+      display: none !important;
+    }
+
+    .qp-empty {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      text-align: center;
+      padding: 14px 8px;
+      border: 1px dashed #e2e8f0;
+      border-radius: 8px;
+    }
+
+    .qp-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 7px 8px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.82rem;
+    }
+
+    .qp-item:last-child {
+      border-bottom: none;
+    }
+
+    .qp-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .qp-item-name {
+      font-weight: 700;
+      color: #0f172a;
+      word-break: keep-all;
+    }
+
+    .qp-item-meta {
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .qp-item-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .qp-item-price {
+      font-weight: 700;
+      color: #0f172a;
+      font-size: 0.84rem;
+    }
+
+    .btn-remove-item {
+      border: none;
+      background: #fee2e2;
+      color: #dc2626;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-remove-item:hover {
+      background: #fecaca;
+    }
+
+    .qp-totals {
+      border-top: 2px solid #e2e8f0;
+      padding-top: 12px;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .qp-total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      color: #475569;
+    }
+
+    .qp-grand-total {
+      margin-top: 6px;
+      padding: 12px 14px;
+      background: #0f172a;
+      color: #ffffff;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .qp-grand-label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .qp-grand-value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #38bdf8;
+      letter-spacing: -0.02em;
+    }
+
+    .qp-footer-note {
+      margin-top: 10px;
+      font-size: 0.72rem;
+      color: #94a3b8;
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .header-inner, .page-wrapper {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>디자이플 업체 단가 계산기</h1>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-wrapper">
+    <!-- 좌측 메인 입력 및 단가표 영역 -->
+    <main>
+      <!-- 제작 이미지 기준 사이즈 입력 -->
+      <section class="spec-card">
+        <div class="spec-header">
+          <div>
+            <h2>제작 이미지 기준 사이즈 입력 (단위: mm)</h2>
+            <p class="spec-subnote">※ 40mm 이하 입력 시 40mm 단가로 계산</p>
+          </div>
+          <button type="button" class="btn-danger" onclick="resetQuantities()">전체 초기화</button>
+        </div>
+
+        <div class="spec-grid">
+          <div class="input-box">
+            <label for="inputWidth">
+              <span>가로 사이즈</span>
+              <span>판 기준: 600mm</span>
+            </label>
+            <div class="input-row">
+              <input type="number" id="inputWidth" value="40" min="1" step="1" oninput="recalculateAll()" />
+              <span class="unit-tag">mm</span>
+            </div>
+            <div class="applied-hint" id="widthHint">적용 가로: 40mm (가로 12개)</div>
+          </div>
+
+          <div class="input-box">
+            <label for="inputHeight">
+              <span>세로 사이즈</span>
+              <span>판 기준: 300mm</span>
+            </label>
+            <div class="input-row">
+              <input type="number" id="inputHeight" value="40" min="1" step="1" oninput="recalculateAll()" />
+              <span class="unit-tag">mm</span>
+            </div>
+            <div class="applied-hint" id="heightHint">적용 세로: 40mm (세로 6개)</div>
+          </div>
+
+          <div class="stat-box">
+            <div class="stat-label">판당 총 제작수량 (600×300 판)</div>
+            <div class="stat-value" id="perSheetQty">72개</div>
+            <div class="stat-sub" id="tierNotice">40개 이상 기본 판단가 구간 적용</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 아크릴 & 부자재 테이블 -->
+      <div class="tables-grid">
+        <!-- 아크릴 단가표 -->
+        <section class="panel">
+          <div class="panel-header">
+            <h3>아크릴 인쇄 단가표</h3>
+            <span class="panel-sub-total" id="acrylicSubtotalTop">소계: 0원</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>두께</th>
+                  <th>종류</th>
+                  <th>개당단가<br><small>(VAT별도)</small></th>
+                  <th>부가세포함<br><small>(개당단가)</small></th>
+                  <th>수량</th>
+                  <th>합산금액</th>
+                </tr>
+              </thead>
+              <tbody id="acrylicTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 부자재 단가표 -->
+        <section class="panel">
+          <div class="panel-header">
+            <h3>부자재 단가표</h3>
+            <span class="panel-sub-total" id="subSubtotalTop">소계: 0원</span>
+          </div>
+          <div class="filter-bar">
+            <input
+              type="text"
+              id="subSearch"
+              class="search-input"
+              placeholder="부자재명 검색 (군번줄, 받침대...)"
+              oninput="renderSubMaterialTable()"
+            />
+            <label class="checkbox-label">
+              <input type="checkbox" id="onlySelectedSub" onchange="renderSubMaterialTable()" />
+              선택 항목만
+            </label>
+          </div>
+          <div class="table-wrap sub-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>부자재명</th>
+                  <th>개당단가</th>
+                  <th>수량</th>
+                  <th>합산금액</th>
+                </tr>
+              </thead>
+              <tbody id="subMaterialTbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- 우측 고정 사이드바: 상세 견적서 및 PNG 다운로드 -->
+    <aside class="quote-sidebar">
+      <div class="quote-paper" id="quoteCaptureArea">
+        <div class="qp-header">
+          <div>
+            <div class="qp-title">디자이플 제작 견적서</div>
+
+          </div>
+          <div class="qp-date" id="quoteIssueDate">발행일: -</div>
+        </div>
+
+        <div class="qp-download-wrap">
+          <button type="button" class="btn-download-png" onclick="downloadQuotePNG()">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            견적서 PNG 다운로드
+          </button>
+        </div>
+
+        <!-- 적용 사이즈 정보 -->
+        <div class="qp-spec-summary">
+          <span>기준 사이즈: <strong id="qpSizeText">40 × 40 mm</strong></span>
+          <span>판당 수량: <strong id="qpPerSheetText">72개</strong></span>
+        </div>
+
+        <!-- 아크릴 선택 내역 -->
+        <div class="qp-section">
+          <div class="qp-section-title">
+            <span>아크릴 내역 <small id="qpAcrylicCount">(0건)</small></span>
+            <span class="sec-sum" id="qpAcrylicSum">0원</span>
+          </div>
+          <ul class="qp-list" id="qpAcrylicList">
+            <li class="qp-empty">선택된 아크릴 항목이 없습니다.</li>
+          </ul>
+        </div>
+
+        <!-- 부자재 선택 내역 -->
+        <div class="qp-section">
+          <div class="qp-section-title">
+            <span>부자재 내역 <small id="qpSubCount">(0건)</small></span>
+            <span class="sec-sum" id="qpSubSum">0원</span>
+          </div>
+          <ul class="qp-list" id="qpSubList">
+            <li class="qp-empty">선택된 부자재 항목이 없습니다.</li>
+          </ul>
+        </div>
+
+        <!-- 합계 및 최종 총금액 -->
+        <div class="qp-totals">
+          <div class="qp-total-row">
+            <span>아크릴 합계</span>
+            <strong id="qpRowAcrylic">0원</strong>
+          </div>
+          <div class="qp-total-row">
+            <span>부자재 합계</span>
+            <strong id="qpRowSub">0원</strong>
+          </div>
+          <div class="qp-grand-total">
+            <span class="qp-grand-label">총 견적 금액<small>(VAT 포함)</small></span>
+            <span class="qp-grand-value" id="qpGrandTotal">0원</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const ACRYLIC_ITEMS = [
+      { id: 'ac_1',  thickness: '3t',          type: '단면인쇄단가',     lowSheetPrice: 38000,  highSheetPrice: 44000,  qty: 0 },
+      { id: 'ac_2',  thickness: '3t',          type: '양면인쇄단가',     lowSheetPrice: 53000,  highSheetPrice: 59000,  qty: 0 },
+      { id: 'ac_3',  thickness: '3t(1.5+1.5)', type: '코팅단면인쇄단가', lowSheetPrice: 53000,  highSheetPrice: 59000,  qty: 0 },
+      { id: 'ac_4',  thickness: '3t(1.5+1.5)', type: '코팅양면인쇄단가', lowSheetPrice: 68000,  highSheetPrice: 74000,  qty: 0 },
+      { id: 'ac_5',  thickness: '5t',          type: '단면인쇄단가',     lowSheetPrice: 44000,  highSheetPrice: 50000,  qty: 0 },
+      { id: 'ac_6',  thickness: '5t',          type: '양면인쇄단가',     lowSheetPrice: 59000,  highSheetPrice: 65000,  qty: 0 },
+      { id: 'ac_7',  thickness: '6t(1+5)',     type: '코팅단면인쇄단가', lowSheetPrice: 59000,  highSheetPrice: 65000,  qty: 0 },
+      { id: 'ac_8',  thickness: '6t(1+5)',     type: '코팅양면인쇄단가', lowSheetPrice: 74000,  highSheetPrice: 80000,  qty: 0 },
+      { id: 'ac_9',  thickness: '8t',          type: '단면인쇄단가',     lowSheetPrice: 54000,  highSheetPrice: 60000,  qty: 0 },
+      { id: 'ac_10', thickness: '8t',          type: '양면인쇄단가',     lowSheetPrice: 69000,  highSheetPrice: 75000,  qty: 0 },
+      { id: 'ac_11', thickness: '9t(1+8)',     type: '코팅단면인쇄단가', lowSheetPrice: 69000,  highSheetPrice: 75000,  qty: 0 },
+      { id: 'ac_12', thickness: '9t(1+8)',     type: '코팅양면인쇄단가', lowSheetPrice: 84000,  highSheetPrice: 90000,  qty: 0 },
+      { id: 'ac_13', thickness: '홀로그램/은경 3t', type: '코팅단면인쇄단가', lowSheetPrice: 73000, highSheetPrice: 79000, qty: 0 },
+      { id: 'ac_14', thickness: '홀로그램/은경 3t', type: '코팅양면인쇄단가', lowSheetPrice: 88000, highSheetPrice: 94000, qty: 0 },
+      { id: 'ac_15', thickness: '10t(1+8+1)',  type: '코팅단면인쇄단가', lowSheetPrice: 89700,  highSheetPrice: 97500,  qty: 0 },
+      { id: 'ac_16', thickness: '10t(1+8+1)',  type: '코팅양면인쇄단가', lowSheetPrice: 109200, highSheetPrice: 117000, qty: 0 }
+    ];
+
+    const GITHUB_CSV_URL = "https://raw.githubusercontent.com/kglass2116-ai/-/refs/heads/main/%EC%97%85%EC%B2%B4%EB%8B%A8%EA%B0%80_%EB%B6%80%EC%9E%90%EC%9E%AC.csv";
+
+    let subMaterials = [];
+    let subLoadError = false;
+
+    function formatWon(num) {
+      return Math.round(num).toLocaleString('ko-KR') + '원';
+    }
+
+    function roundup100(val) {
+      const cleanVal = Math.round(val * 1000000) / 1000000;
+      return Math.ceil(cleanVal / 100) * 100;
+    }
+
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function setTodayDate() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      document.getElementById('quoteIssueDate').textContent = `발행일: ${yyyy}.${mm}.${dd}`;
+    }
+
+    async function loadSubMaterialsCSV() {
+      subLoadError = false;
+      const prevQtyMap = {};
+      subMaterials.forEach(item => {
+        if (item.qty > 0) prevQtyMap[item.name] = item.qty;
+      });
+
+      try {
+        const response = await fetch(GITHUB_CSV_URL + '?t=' + Date.now());
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+
+        const csvText = await response.text();
+        const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== '');
+        const parsed = [];
+
+        lines.forEach((line, idx) => {
+          const cols = parseCSVLine(line);
+          if (cols.length < 2) return;
+
+          const name = cols[0].replace(/^"|"$/g, '').trim();
+          const rawPrice = cols[1].replace(/[^0-9.-]/g, '');
+          const price = Number(rawPrice);
+
+          if (idx === 0 && (name.includes('부자재') || name.includes('품명') || isNaN(price))) {
+            return;
+          }
+          if (name && !isNaN(price)) {
+            parsed.push({
+              id: 'sub_' + idx,
+              name: name,
+              price: price,
+              qty: prevQtyMap[name] || 0
+            });
+          }
+        });
+
+        if (parsed.length === 0) throw new Error('유효한 CSV 데이터 없음');
+        subMaterials = parsed;
+      } catch (err) {
+        console.error('부자재 CSV 로드 실패:', err);
+        subMaterials = [];
+        subLoadError = true;
+      }
+
+      renderSubMaterialTable();
+      updateQuoteSidebar();
+    }
+
+    function getSheetMetrics() {
+      const rawW = parseFloat(document.getElementById('inputWidth').value);
+      const rawH = parseFloat(document.getElementById('inputHeight').value);
+
+      const appliedW = (!isNaN(rawW) && rawW > 0) ? Math.max(40, rawW) : 40;
+      const appliedH = (!isNaN(rawH) && rawH > 0) ? Math.max(40, rawH) : 40;
+
+      const countX = Math.floor(600 / (appliedW + 7));
+      const countY = Math.floor(300 / (appliedH + 3));
+      const perSheet = countX * countY;
+
+      const isWClamped = (!isNaN(rawW) && rawW > 0 && rawW < 40);
+      const isHClamped = (!isNaN(rawH) && rawH > 0 && rawH < 40);
+
+      document.getElementById('widthHint').textContent = isWClamped
+        ? `입력 ${rawW}mm → 최소 40mm 보정 (가로 ${countX}개)`
+        : `적용 가로: ${appliedW}mm (가로 ${countX}개)`;
+
+      document.getElementById('heightHint').textContent = isHClamped
+        ? `입력 ${rawH}mm → 최소 40mm 보정 (세로 ${countY}개)`
+        : `적용 세로: ${appliedH}mm (세로 ${countY}개)`;
+
+      document.getElementById('perSheetQty').textContent = `${perSheet}개`;
+      document.getElementById('tierNotice').textContent =
+        perSheet < 40
+          ? `판당 40개 미만 구간 판단가 적용 (${countX} × ${countY})`
+          : `판당 40개 이상 기본 판단가 적용 (${countX} × ${countY})`;
+
+      let sizeDisplay = `${appliedW} × ${appliedH} mm`;
+      if (isWClamped || isHClamped) {
+        sizeDisplay += ` (입력 ${rawW || 40}×${rawH || 40} → 40mm 보정)`;
+      }
+      document.getElementById('qpSizeText').textContent = sizeDisplay;
+      document.getElementById('qpPerSheetText').textContent = `${perSheet}개`;
+
+      return { appliedW, appliedH, countX, countY, perSheet };
+    }
+
+    function calculateAcrylicUnitPrices(item, perSheet) {
+      if (perSheet <= 0) {
+        return { unitExVat: 0, unitIncVat: 0 };
+      }
+      const sheetPrice = perSheet < 40 ? item.lowSheetPrice : item.highSheetPrice;
+      const rawExVat = (sheetPrice / perSheet) / 11 * 10;
+      const unitExVat = roundup100(rawExVat);
+      const unitIncVat = Math.round(unitExVat * 1.1);
+
+      return { unitExVat, unitIncVat };
+    }
+
+    function renderAcrylicTable() {
+      const { perSheet } = getSheetMetrics();
+      const tbody = document.getElementById('acrylicTbody');
+      tbody.innerHTML = '';
+
+      ACRYLIC_ITEMS.forEach((item, index) => {
+        const { unitExVat, unitIncVat } = calculateAcrylicUnitPrices(item, perSheet);
+        const rowSum = unitIncVat * item.qty;
+
+        const tr = document.createElement('tr');
+        if (item.qty > 0) tr.classList.add('active-row');
+
+        tr.innerHTML = `
+          <td class="text-center thickness-text">${item.thickness}</td>
+          <td class="text-center" style="font-weight:600;">${item.type}</td>
+          <td class="text-center price-raw">${formatWon(unitExVat)}</td>
+          <td class="text-center price-vat">${formatWon(unitIncVat)}</td>
+          <td class="text-center">
+            <input
+              type="number"
+              class="qty-input"
+              id="ac_input_${index}"
+              min="0"
+              step="1"
+              value="${item.qty}"
+              onfocus="this.select()"
+              oninput="onAcrylicQtyChange(${index}, this.value)"
+            />
+          </td>
+          <td class="text-center row-sum" id="ac_sum_${index}">${formatWon(rowSum)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function onAcrylicQtyChange(index, value) {
+      const qty = Math.max(0, parseInt(value, 10) || 0);
+      ACRYLIC_ITEMS[index].qty = qty;
+
+      const { perSheet } = getSheetMetrics();
+      const { unitIncVat } = calculateAcrylicUnitPrices(ACRYLIC_ITEMS[index], perSheet);
+      const sumCell = document.getElementById(`ac_sum_${index}`);
+      if (sumCell) {
+        sumCell.textContent = formatWon(unitIncVat * qty);
+        const tr = sumCell.closest('tr');
+        if (tr) tr.classList.toggle('active-row', qty > 0);
+      }
+      const inputEl = document.getElementById(`ac_input_${index}`);
+      if (inputEl && Number(inputEl.value) !== qty) {
+        inputEl.value = qty;
+      }
+      updateQuoteSidebar();
+    }
+
+    function renderSubMaterialTable() {
+      const tbody = document.getElementById('subMaterialTbody');
+      const keyword = document.getElementById('subSearch').value.trim().toLowerCase();
+      const onlySelected = document.getElementById('onlySelectedSub').checked;
+
+      tbody.innerHTML = '';
+
+      subMaterials.forEach((item, index) => {
+        if (keyword && !item.name.toLowerCase().includes(keyword)) return;
+        if (onlySelected && item.qty <= 0) return;
+
+        const rowSum = item.price * item.qty;
+        const tr = document.createElement('tr');
+        if (item.qty > 0) tr.classList.add('active-row');
+
+        tr.innerHTML = `
+          <td class="text-center" style="font-weight:600;">${item.name}</td>
+          <td class="text-center price-raw">${formatWon(item.price)}</td>
+          <td class="text-center">
+            <input
+              type="number"
+              class="qty-input"
+              id="sub_input_${index}"
+              min="0"
+              step="1"
+              value="${item.qty}"
+              onfocus="this.select()"
+              oninput="onSubQtyChange(${index}, this.value)"
+            />
+          </td>
+          <td class="text-center row-sum" id="sub_sum_${index}">${formatWon(rowSum)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      if (tbody.children.length === 0) {
+        const emptyMsg = subLoadError
+          ? '부자재 CSV를 불러오지 못했습니다. 네트워크 또는 CSV 경로를 확인해주세요.'
+          : '조건에 해당하는 부자재가 없습니다.';
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="text-center" style="padding:28px;color:#94a3b8;">
+              ${emptyMsg}
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function onSubQtyChange(index, value) {
+      const qty = Math.max(0, parseInt(value, 10) || 0);
+      subMaterials[index].qty = qty;
+
+      const sumCell = document.getElementById(`sub_sum_${index}`);
+      if (sumCell) {
+        sumCell.textContent = formatWon(subMaterials[index].price * qty);
+        const tr = sumCell.closest('tr');
+        if (tr) tr.classList.toggle('active-row', qty > 0);
+      }
+      const inputEl = document.getElementById(`sub_input_${index}`);
+      if (inputEl && Number(inputEl.value) !== qty) {
+        inputEl.value = qty;
+      }
+      updateQuoteSidebar();
+    }
+
+    function updateQuoteSidebar() {
+      const { perSheet } = getSheetMetrics();
+
+      let acrylicTotal = 0;
+      const selectedAcrylics = [];
+
+      ACRYLIC_ITEMS.forEach((item, index) => {
+        if (item.qty > 0) {
+          const { unitIncVat } = calculateAcrylicUnitPrices(item, perSheet);
+          const subtotal = unitIncVat * item.qty;
+          acrylicTotal += subtotal;
+          selectedAcrylics.push({
+            index,
+            thickness: item.thickness,
+            type: item.type,
+            unitIncVat,
+            qty: item.qty,
+            subtotal
+          });
+        }
+      });
+
+      let subTotal = 0;
+      const selectedSubs = [];
+
+      subMaterials.forEach((item, index) => {
+        if (item.qty > 0) {
+          const subtotal = item.price * item.qty;
+          subTotal += subtotal;
+          selectedSubs.push({
+            index,
+            name: item.name,
+            price: item.price,
+            qty: item.qty,
+            subtotal
+          });
+        }
+      });
+
+      const grandTotal = acrylicTotal + subTotal;
+
+      document.getElementById('acrylicSubtotalTop').textContent = `소계: ${formatWon(acrylicTotal)}`;
+      document.getElementById('subSubtotalTop').textContent = `소계: ${formatWon(subTotal)}`;
+
+      const qpAcrylicList = document.getElementById('qpAcrylicList');
+      document.getElementById('qpAcrylicCount').textContent = `(${selectedAcrylics.length}건)`;
+      document.getElementById('qpAcrylicSum').textContent = formatWon(acrylicTotal);
+
+      if (selectedAcrylics.length === 0) {
+        qpAcrylicList.innerHTML = `<li class="qp-empty">선택된 아크릴 항목이 없습니다.</li>`;
+      } else {
+        qpAcrylicList.innerHTML = selectedAcrylics.map(ac => `
+          <li class="qp-item">
+            <div class="qp-item-info">
+              <div class="qp-item-name">${ac.thickness} · ${ac.type}</div>
+              <div class="qp-item-meta">${formatWon(ac.unitIncVat)} × ${ac.qty.toLocaleString()}개</div>
+            </div>
+            <div class="qp-item-right">
+              <span class="qp-item-price">${formatWon(ac.subtotal)}</span>
+              <button type="button" class="btn-remove-item" title="항목 삭제" onclick="onAcrylicQtyChange(${ac.index}, 0)">×</button>
+            </div>
+          </li>
+        `).join('');
+      }
+
+      const qpSubList = document.getElementById('qpSubList');
+      document.getElementById('qpSubCount').textContent = `(${selectedSubs.length}건)`;
+      document.getElementById('qpSubSum').textContent = formatWon(subTotal);
+
+      if (selectedSubs.length === 0) {
+        qpSubList.innerHTML = `<li class="qp-empty">선택된 부자재 항목이 없습니다.</li>`;
+      } else {
+        qpSubList.innerHTML = selectedSubs.map(sub => `
+          <li class="qp-item">
+            <div class="qp-item-info">
+              <div class="qp-item-name">${sub.name}</div>
+              <div class="qp-item-meta">${formatWon(sub.price)} × ${sub.qty.toLocaleString()}개</div>
+            </div>
+            <div class="qp-item-right">
+              <span class="qp-item-price">${formatWon(sub.subtotal)}</span>
+              <button type="button" class="btn-remove-item" title="항목 삭제" onclick="onSubQtyChange(${sub.index}, 0)">×</button>
+            </div>
+          </li>
+        `).join('');
+      }
+
+      document.getElementById('qpRowAcrylic').textContent = formatWon(acrylicTotal);
+      document.getElementById('qpRowSub').textContent = formatWon(subTotal);
+      document.getElementById('qpGrandTotal').textContent = formatWon(grandTotal);
+    }
+
+    function recalculateAll() {
+      renderAcrylicTable();
+      updateQuoteSidebar();
+    }
+
+    function resetQuantities() {
+      ACRYLIC_ITEMS.forEach(item => { item.qty = 0; });
+      subMaterials.forEach(item => { item.qty = 0; });
+      renderAcrylicTable();
+      renderSubMaterialTable();
+      updateQuoteSidebar();
+    }
+
+    async function downloadQuotePNG() {
+      const captureEl = document.getElementById('quoteCaptureArea');
+      if (typeof html2canvas === 'undefined') {
+        alert('이미지 변환 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+        return;
+      }
+
+      captureEl.classList.add('capturing');
+
+      try {
+        const canvas = await html2canvas(captureEl, {
+          scale: 2,
+          backgroundColor: '#ffffff',
+          useCORS: true
+        });
+
+        const now = new Date();
+        const dateStr = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+        const link = document.createElement('a');
+        link.download = `디자이플_견적서_${dateStr}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      } catch (err) {
+        console.error('PNG 저장 오류:', err);
+        alert('견적서 이미지 저장 중 오류가 발생했습니다.');
+      } finally {
+        captureEl.classList.remove('capturing');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setTodayDate();
+      renderAcrylicTable();
+      loadSubMaterialsCSV();
+    });
+  </script>
+</body>
+</html>
